@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6b45">
+  <title>Monopoly Bank</title>
+
+  <style>
+    /* ---------- Variáveis ---------- */
+    :root {
+      --jogo: #0f6b45;
+      --jogo-escuro: #08402a;
+      --jogo-claro: #e2f0e6;
+      --ouro: #f2c14e;
+      --ouro-escuro: #8a6510;
+
+      --fundo: #efeadb;
+      --papel: #fffdf6;
+      --nota: #f8f4e4;
+      --linha-nota: #d8d0ae;
+
+      --texto: #1d2a22;
+      --texto-suave: #7b7a68;
+      --borda: #e8e2cb;
+
+      --verde: #12944f;
+      --verde-claro: #ddf2e5;
+      --vermelho: #d6393f;
+      --vermelho-claro: #fbe6e6;
+      --azul: #1f4e9c;
+
+      --raio: 18px;
+      --sombra: 0 2px 10px rgba(60, 50, 20, 0.12);
+      --serifa: Georgia, "Times New Roman", serif;
+    }
+
+    /* ---------- Base ---------- */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--fundo);
+      background-image: radial-gradient(#e0d9bd 1px, transparent 1px);
+      background-size: 14px 14px;
+      color: var(--texto);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      cursor: var(--cursor-mao, auto); /* luva aberta (definida no JS) */
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button, select, .clicavel {
+      cursor: var(--cursor-clique, pointer); /* luva apontando */
+    }
+
+    input {
+      cursor: text;
+    }
+
+    button {
+      border: 0;
+    }
+
+    button:disabled {
+      cursor: var(--cursor-mao, default);
+    }
+
+    .app {
+      max-width: 520px;
+      min-height: 100vh;
+      margin: 0 auto;
+    }
+
+    /* ---------- Cabeçalho ---------- */
+    .header {
+      position: relative;
+      background: linear-gradient(160deg, #11794d 0%, var(--jogo-escuro) 100%);
+      color: #fff;
+      padding: 30px 20px 72px;
+      border-radius: 0 0 28px 28px;
+    }
+
+    /* faixa com as cores das propriedades do tabuleiro */
+    .header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(90deg,
+        #955436 0 12.5%, #aae0fa 12.5% 25%, #d93a96 25% 37.5%, #f7941d 37.5% 50%,
+        #ed1b24 50% 62.5%, #fef200 62.5% 75%, #1fb25a 75% 87.5%, #0072bb 87.5% 100%);
+    }
+
+    .header-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-family: var(--serifa);
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .marca-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--ouro);
+      border: 2px solid #fff;
+      display: grid;
+      place-items: center;
+    }
+
+    .marca-logo svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .btn-icone {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 17px;
+    }
+
+    .saldo-total {
+      margin-top: 26px;
+    }
+
+    .saldo-total .rotulo {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .saldo-total .valor {
+      font-family: var(--serifa);
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+      color: var(--ouro);
+    }
+
+    /* ---------- Cartão de resumo (sobrepõe o header) ---------- */
+    .resumo {
+      display: flex;
+      margin: -46px 16px 0;
+      background: var(--papel);
+      border-radius: var(--raio);
+      box-shadow: var(--sombra);
+      padding: 14px 6px;
+      position: relative;
+    }
+
+    .resumo-item {
+      flex: 1;
+      text-align: center;
+      border-right: 1px solid var(--borda);
+      padding: 0 6px;
+    }
+
+    .resumo-item:last-child {
+      border-right: 0;
+    }
+
+    .resumo-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--texto-suave);
+    }
+
+    .resumo-item strong {
+      font-family: var(--serifa);
+      font-size: 17px;
+    }
+
+    /* ---------- Atalhos ---------- */
+    .atalhos {
+      display: flex;
+      justify-content: space-around;
+      padding: 22px 6px 4px;
+    }
+
+    .atalho {
+      background: none;
+      color: var(--texto);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      width: 64px;
+    }
+
+    .atalho-icone {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--papel);
+      border: 2px solid var(--jogo);
+      box-shadow: 0 2px 0 var(--jogo);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+    }
+
+    .atalho:active .atalho-icone {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .atalho:disabled {
+      opacity: 0.4;
+    }
+
+    /* ---------- Seções ---------- */
+    .secao {
+      padding: 22px 16px 0;
+    }
+
+    .secao-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .secao-topo h2 {
+      margin: 0;
+      font-family: var(--serifa);
+      font-size: 19px;
+    }
+
+    .secao-topo span {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+
+    .btn-link {
+      background: var(--jogo);
+      color: #fff;
+      border-radius: 99px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ---------- Carteiras (estilo nota de dinheiro) ---------- */
+    .carteira {
+      position: relative;
+      background-color: var(--nota);
+      background-image: repeating-linear-gradient(135deg, rgba(120, 105, 40, 0.05) 0 2px, transparent 2px 9px);
+      border: 1px solid var(--linha-nota);
+      border-top: 9px solid var(--cor); /* faixa colorida, como nas escrituras */
+      border-radius: 14px;
+      box-shadow: var(--sombra);
+      padding: 16px 18px 16px;
+      margin-bottom: 14px;
+    }
+
+    /* moldura tracejada interna da nota */
+    .carteira::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1.5px dashed var(--linha-nota);
+      border-radius: 9px;
+      pointer-events: none;
+    }
+
+    .carteira > * {
+      position: relative;
+    }
+
+    .carteira.flash {
+      animation: flash 1.6s ease-out;
+    }
+
+    @keyframes flash {
+      0%   { background-color: #bfe9cf; transform: scale(1.025); }
+      100% { background-color: var(--nota); transform: scale(1); }
+    }
+
+    .moeda-voando {
+      position: absolute !important;
+      right: 22px;
+      top: 44px;
+      font-size: 28px;
+      pointer-events: none;
+      animation: moeda 1.5s ease-out forwards;
+    }
+
+    @keyframes moeda {
+      0%   { opacity: 0; transform: translateY(24px) rotate(0deg); }
+      25%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-34px) rotate(25deg); }
+    }
+
+    .carteira-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jogador {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--cor);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .jogador-nome {
+      font-family: var(--serifa);
+      font-weight: 700;
+      font-size: 17px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .jogador-info {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+
+    .btn-mais {
+      background: none;
+      color: var(--texto-suave);
+      font-size: 20px;
+      padding: 4px 8px;
+      letter-spacing: 1px;
+    }
+
+    .carteira-saldo {
+      font-family: var(--serifa);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 14px 0 2px;
+    }
+
+    .mini-stats {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .carteira-acoes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .acao {
+      background: var(--jogo-claro);
+      color: var(--jogo);
+      border: 1.5px solid #bcd8c6;
+      border-radius: 12px;
+      padding: 11px 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .acao:active {
+      background: #cfe6d7;
+    }
+
+    /* ---------- Extrato ---------- */
+    .extrato {
+      background: var(--papel);
+      border-radius: var(--raio);
+      box-shadow: var(--sombra);
+      padding: 4px 16px;
+    }
+
+    .vazio {
+      color: var(--texto-suave);
+      text-align: center;
+      padding: 28px 10px;
+    }
+
+    .lancamento {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    .lancamento:last-child {
+      border-bottom: 0;
+    }
+
+    .lancamento small {
+      display: block;
+      color: var(--texto-suave);
+      font-size: 12px;
+    }
+
+    .lancamento-valor {
+      font-family: var(--serifa);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .entrada { color: var(--verde); }
+    .saida   { color: var(--vermelho); }
+    .neutro  { color: var(--azul); }
+
+    .rodape {
+      text-align: center;
+      font-size: 11px;
+      color: var(--texto-suave);
+      padding: 26px 20px 40px;
+    }
+
+    /* ---------- Modal (bottom sheet) ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 30, 20, 0.6);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .overlay.aberto {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--papel);
+      border-radius: 24px 24px 0 0;
+      border-top: 6px solid var(--ouro);
+      padding: 12px 20px 24px;
+      animation: subir 0.22s ease-out;
+    }
+
+    @keyframes subir {
+      from { transform: translateY(40px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .sheet-alca {
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--borda);
+      margin: 0 auto 14px;
+    }
+
+    .sheet h3 {
+      margin: 0 0 6px;
+      font-family: var(--serifa);
+      font-size: 21px;
+    }
+
+    .campo {
+      margin-top: 14px;
+    }
+
+    .campo > label,
+    .rotulo-campo {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      margin-bottom: 7px;
+    }
+
+    .campo input,
+    .campo select {
+      width: 100%;
+      background: #f3efdd;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 13px;
+      color: var(--texto);
+      outline: none;
+    }
+
+    .campo input:focus,
+    .campo select:focus {
+      border-color: var(--jogo);
+      background: #fff;
+    }
+
+    .campo input:disabled {
+      color: var(--texto-suave);
+    }
+
+    .campo input.valor-grande {
+      font-family: var(--serifa);
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .dica {
+      font-size: 12px;
+      color: var(--texto-suave);
+      margin-top: 12px;
+    }
+
+    .sheet-botoes {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .sheet-botoes button {
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      font-weight: 700;
+    }
+
+    .btn-primario   { background: var(--jogo); color: #fff; }
+    .btn-secundario { background: #f0ebd7; color: var(--texto); }
+    .btn-perigo     { background: var(--vermelho-claro); color: var(--vermelho); }
+
+    /* ---------- Seleção (pílulas e peões) ---------- */
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: #f0ebd7;
+      color: var(--texto);
+      border: 2px solid transparent;
+      border-radius: 99px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .pill.ativo {
+      background: var(--jogo);
+      color: #fff;
+    }
+
+    .pill:disabled {
+      opacity: 0.3;
+    }
+
+    .pill.banco {
+      background: #fbefc9;
+      color: var(--ouro-escuro);
+      border-color: var(--ouro);
+    }
+
+    .pill.banco.ativo {
+      background: var(--ouro-escuro);
+      color: #fff;
+    }
+
+    .pill.token {
+      font-size: 22px;
+      padding: 6px 12px;
+    }
+
+    .fixo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f3efdd;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+
+    .fixo span { color: var(--texto-suave); }
+
+    /* ---------- Chips: valores (cores das notas) e motivos ---------- */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .chip {
+      color: var(--texto);
+      border: 1.5px solid rgba(0, 0, 0, 0.12);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: var(--serifa);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .chip:active {
+      transform: scale(0.95);
+    }
+
+    .chip.limpar {
+      background: #f0ebd7;
+      color: var(--texto-suave);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .chip.motivo {
+      background: #f0ebd7;
+      color: var(--texto);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 11px;
+      border-radius: 99px;
+    }
+
+    /* ---------- Alternador (pagar / receber) ---------- */
+    .seg {
+      display: flex;
+      background: #f0ebd7;
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .seg button {
+      flex: 1;
+      background: transparent;
+      color: var(--texto-suave);
+      padding: 10px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .seg button.ativo {
+      background: #fff;
+      color: var(--jogo);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .info-grupo {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--jogo-claro);
+      color: var(--jogo);
+      font-weight: 700;
+      font-size: 13px;
+      min-height: 42px;
+    }
+
+    /* ---------- Extrato do jogador ---------- */
+    .detalhe-topo {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 4px;
+    }
+
+    .detalhe-topo .avatar {
+      width: 52px;
+      height: 52px;
+      font-size: 26px;
+    }
+
+    .detalhe-saldo {
+      font-family: var(--serifa);
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0 6px;
+    }
+
+    .stat-box {
+      border-radius: 14px;
+      padding: 12px 13px;
+    }
+
+    .stat-box.verde    { background: var(--verde-claro);    color: var(--verde); }
+    .stat-box.vermelho { background: var(--vermelho-claro); color: var(--vermelho); }
+
+    .stat-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .stat-box strong {
+      font-family: var(--serifa);
+      font-size: 19px;
+    }
+
+    .detalhe-lista {
+      margin-top: 8px;
+    }
+
+    /* ---------- Dados ---------- */
+    .dados {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 22px 0 14px;
+    }
+
+    .dado {
+      width: 72px;
+      height: 72px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: inset 0 -4px 0 #ddd6bd, 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .dado i {
+      display: block;
+    }
+
+    .dado i.pip {
+      width: 13px;
+      height: 13px;
+      margin: auto;
+      border-radius: 50%;
+      background: var(--texto);
+    }
+
+    .dados.rolando .dado {
+      animation: chacoalha 0.14s infinite;
+    }
+
+    .dados.rolando .dado:nth-child(2) {
+      animation-direction: reverse;
+    }
+
+    @keyframes chacoalha {
+      0%   { transform: rotate(-9deg) translateY(-3px); }
+      50%  { transform: rotate(9deg) translateY(3px); }
+      100% { transform: rotate(-9deg) translateY(-3px); }
+    }
+
+    .dados-total {
+      text-align: center;
+      font-family: var(--serifa);
+      font-size: 20px;
+      min-height: 30px;
+    }
+
+    /* ---------- Toque (luva aparece onde o dedo tocou) ---------- */
+    .toque-luva {
+      position: fixed;
+      width: 40px;
+      height: 40px;
+      pointer-events: none;
+      z-index: 50;
+      animation: toque 0.5s ease-out forwards;
+    }
+
+    @keyframes toque {
+      0%   { opacity: 0; transform: translateY(14px) scale(0.8); }
+      30%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-4px) scale(1); }
+    }
+
+    /* ---------- Aviso (toast) ---------- */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      background: var(--jogo-escuro);
+      color: #fff;
+      border: 2px solid var(--ouro);
+      padding: 13px 18px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      display: none;
+      z-index: 60;
+    }
+
+    .toast.aberto {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Cabeçalho -->
+    <header class="header">
+      <div class="header-topo">
+        <div class="marca">
+          <div class="marca-logo">
+            <!-- cartola -->
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <ellipse cx="16" cy="25" rx="13" ry="3.5" fill="#1d2a22"/>
+              <rect x="9" y="7" width="14" height="18" rx="2" fill="#1d2a22"/>
+              <rect x="9" y="19" width="14" height="3.5" fill="#f2c14e"/>
+              <ellipse cx="16" cy="7" rx="7" ry="2" fill="#34463b"/>
+            </svg>
+          </div>
+          Monopoly Bank
+        </div>
+        <button class="btn-icone" onclick="abrirRegras()" aria-label="Regras">⚙</button>
+      </div>
+
+      <div class="saldo-total">
+        <div class="rotulo">Dinheiro em circulação</div>
+        <div class="valor" id="totalDinheiro">R$ 0</div>
+      </div>
+    </header>
+
+    <!-- Resumo -->
+    <section class="resumo">
+      <div class="resumo-item">
+        <span>Jogadores</span>
+        <strong id="qtdJogadores">0</strong>
+      </div>
+      <div class="resumo-item">
+        <span>Salário</span>
+        <strong id="salarioLabel">R$ 200</strong>
+      </div>
+      <div class="resumo-item">
+        <span>Saldo inicial</span>
+        <strong id="inicialLabel">R$ 1.500</strong>
+      </div>
+    </section>
+
+    <!-- Atalhos -->
+    <nav class="atalhos">
+      <button class="atalho" onclick="abrirTransacao({})">
+        <span class="atalho-icone">💸</span>Transferir
+      </button>
+      <button class="atalho" onclick="abrirGrupo()">
+        <span class="atalho-icone">👥</span>Todos
+      </button>
+      <button class="atalho" onclick="abrirDados()">
+        <span class="atalho-icone">🎲</span>Dados
+      </button>
+      <button class="atalho" id="btnDesfazer" onclick="desfazer()">
+        <span class="atalho-icone">↶</span>Desfazer
+      </button>
+      <button class="atalho" onclick="exportarBackup()">
+        <span class="atalho-icone">💾</span>Backup
+      </button>
+    </nav>
+
+    <!-- Carteiras -->
+    <section class="secao">
+      <div class="secao-topo">
+        <h2>Carteiras</h2>
+        <button class="btn-link" onclick="abrirNovoJogador()">＋ Jogador</button>
+      </div>
+      <div id="listaJogadores"></div>
+    </section>
+
+    <!-- Extrato geral -->
+    <section class="secao">
+      <div class="secao-topo">
+        <h2>Extrato geral</h2>
+        <span>Toque num jogador para ver o dele</span>
+      </div>
+      <div class="extrato" id="extrato"></div>
+    </section>
+
+    <footer class="rodape">
+      Os dados ficam salvos neste navegador.<br>
+      Exporte um backup antes de limpar os dados do aparelho.
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div class="overlay" id="overlay">
+    <div class="sheet">
+      <div class="sheet-alca"></div>
+      <h3 id="modalTitulo"></h3>
+      <div id="modalCorpo"></div>
+      <div class="sheet-botoes" id="modalBotoes"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- Constantes ----------
+    const BANCO = 'banco';
+
+    // mesmas cores dos grupos de propriedades do tabuleiro
+    const CORES = ['#955436', '#aae0fa', '#d93a96', '#f7941d', '#ed1b24', '#fef200', '#1fb25a', '#0072bb'];
+
+    const TOKENS = ['🎩', '🚗', '🐕', '🚢', '👢', '🐈', '🐧', '🦆'];
+
+    // valores rápidos, coloridos como as notas
+    const VALORES_RAPIDOS = [10, 20, 50, 100, 200, 500];
+    const COR_NOTA = {
+      10: '#fff0a0',
+      20: '#cfeccd',
+      50: '#bcd9f4',
+      100: '#efe2bd',
+      200: '#e2d6f1',
+      500: '#fbd2a3'
+    };
+
+    const MOTIVOS = [
+      { nome: 'Aluguel',    icone: '🏠' },
+      { nome: 'Imposto',    icone: '🧾' },
+      { nome: 'Compra',     icone: '🏷️' },
+      { nome: 'Casa/Hotel', icone: '🏨' },
+      { nome: 'Multa',      icone: '🚔' }
+    ];
+
+    const TIPOS_CONTADOS = ['transferencia', 'salario']; // entram nas estatísticas do jogador
+    const CHAVE_STORAGE = 'monopolyBankState';
+    const LIMITE_HISTORICO = 1000;
+    const TINTA = '#1d2a22';
+
+    // ---------- Estado ----------
+    let estado = estadoPadrao();
+    let pilhaDesfazer = [];
+    let destaques = new Set(); // jogadores que acabaram de receber (anima o cartão)
+
+    function estadoPadrao() {
+      return {
+        jogadores: [],
+        salario: 200,
+        inicial: 1500,
+        moeda: 'R$',
+        historico: [],
+        maxJogadores: 8
+      };
+    }
+
+    // ---------- Utilitários ----------
+    const $ = (id) => document.getElementById(id);
+
+    const arredondar = (n) => Math.round(n * 100) / 100;
+
+    function formatarDinheiro(valor) {
+      const numero = Number(valor).toLocaleString('pt-BR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+      return `${estado.moeda} ${numero}`;
+    }
+
+    function escapar(texto) {
+      return String(texto).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+    }
+
+    function buscarJogador(id) {
+      return estado.jogadores.find((j) => j.id === id);
+    }
+
+    function nomeDe(id) {
+      if (id === BANCO) return 'Banco';
+      const jogador = buscarJogador(id);
+      return jogador ? jogador.name : '?';
+    }
+
+    function gerarId() {
+      return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+    }
+
+    // primeiro peão que ninguém está usando
+    function proximoToken() {
+      return TOKENS.find((t) => !estado.jogadores.some((j) => j.token === t)) || TOKENS[0];
+    }
+
+    function htmlAvatar(jogador) {
+      return `<div class="avatar">${jogador.token || escapar(jogador.name.trim().charAt(0).toUpperCase() || '?')}</div>`;
+    }
+
+    let timerAviso;
+    function mostrarAviso(mensagem) {
+      const toast = $('toast');
+      toast.textContent = mensagem;
+      toast.classList.add('aberto');
+      clearTimeout(timerAviso);
+      timerAviso = setTimeout(() => toast.classList.remove('aberto'), 3000);
+    }
+
+    // ---------- Luvas (cursor e toque) ----------
+    // Desenhadas em SVG: o contorno é feito desenhando as formas duas vezes
+    // (uma grossa e escura, outra branca por cima).
+    function svgLuva(tipo) {
+      const apontando = tipo === 'apontando';
+
+      const dedos = apontando
+        ? '<rect x="11" y="2" width="6" height="15" rx="3"/>'
+        : '<rect x="6.5" y="5" width="4" height="13" rx="2"/>' +
+          '<rect x="11.5" y="2" width="4" height="16" rx="2"/>' +
+          '<rect x="16.5" y="3" width="4" height="15" rx="2"/>' +
+          '<rect x="21.5" y="6" width="4" height="12" rx="2"/>';
+
+      const polegar = apontando
+        ? '<ellipse cx="7" cy="19" rx="3.2" ry="3.5"/>'
+        : '<ellipse cx="5.5" cy="18" rx="3" ry="4" transform="rotate(-25 5.5 18)"/>';
+
+      const palma = '<rect x="6.5" y="13" width="19" height="11" rx="5"/>';
+      const formas = dedos + polegar + palma;
+
+      // dobras dos dedos fechados (só na luva apontando)
+      const detalhes = apontando ? '<path d="M17 16.5q3.5.8 6.5 0M17 19.5q3.5.8 6.5 0"/>' : '';
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">` +
+        `<g fill="${TINTA}" stroke="${TINTA}" stroke-width="3" stroke-linejoin="round">${formas}</g>` +
+        `<g fill="#fff">${formas}</g>` +
+        `<g fill="none" stroke="${TINTA}" stroke-width="1.1" stroke-linecap="round">${detalhes}</g>` +
+        `<rect x="9" y="24" width="14" height="6" rx="1.5" fill="#fff" stroke="${TINTA}" stroke-width="1.4"/>` +
+        `</svg>`;
+    }
+
+    const uriLuva = (tipo) => 'data:image/svg+xml,' + encodeURIComponent(svgLuva(tipo));
+
+    function instalarLuvas() {
+      const raiz = document.documentElement.style;
+      raiz.setProperty('--cursor-mao', `url("${uriLuva('aberta')}") 13 2, auto`);
+      raiz.setProperty('--cursor-clique', `url("${uriLuva('apontando')}") 14 2, pointer`);
+
+      // no celular não existe cursor: mostramos a luva "tocando" onde o dedo encostou
+      const urlToque = uriLuva('apontando');
+      document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') return;
+
+        const luva = new Image();
+        luva.src = urlToque;
+        luva.className = 'toque-luva';
+        luva.style.left = `${e.clientX - 17}px`;
+        luva.style.top = `${e.clientY - 3}px`;
+        document.body.appendChild(luva);
+        setTimeout(() => luva.remove(), 500);
+      });
+    }
+
+    // ---------- Persistência ----------
+    function salvar() {
+      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+    }
+
+    // Aceita partidas salvas por versões anteriores do app
+    function normalizarEstado(salvo) {
+      const base = estadoPadrao();
+      const jogadores = (salvo.jogadores || salvo.players || []).map((j, i) => ({
+        ...j,
+        token: j.token || TOKENS[i % TOKENS.length]
+      }));
+
+      return {
+        jogadores,
+        salario: salvo.salario ?? salvo.salary ?? base.salario,
+        inicial: salvo.inicial ?? salvo.start ?? base.inicial,
+        moeda: salvo.moeda ?? salvo.currency ?? base.moeda,
+        maxJogadores: salvo.maxJogadores ?? base.maxJogadores,
+        // histórico antigo não tinha origem/destino, então só aproveitamos o formato novo
+        historico: (salvo.historico || []).filter((h) => h && 'de' in h && 'para' in h)
+      };
+    }
+
+    function carregar() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE_STORAGE));
+        if (salvo) estado = normalizarEstado(salvo);
+      } catch (erro) {
+        console.warn('Não foi possível carregar a partida salva.', erro);
+      }
+      renderizar();
+    }
+
+    function guardarSnapshot() {
+      pilhaDesfazer.push(JSON.stringify(estado));
+      if (pilhaDesfazer.length > 30) pilhaDesfazer.shift();
+    }
+
+    // Toda alteração passa por aqui: snapshot (para desfazer), mudança, salvar e redesenhar
+    function aplicarMudanca(fn) {
+      guardarSnapshot();
+      fn();
+      salvar();
+      renderizar();
+    }
+
+    // ---------- Histórico e movimentação ----------
+    function registrar({ tipo, de = null, para = null, valor = 0, desc = '' }) {
+      estado.historico.unshift({
+        id: gerarId(),
+        tipo, // transferencia | salario | inicio | ajuste | evento
+        de,
+        para,
+        deNome: de ? nomeDe(de) : '',
+        paraNome: para ? nomeDe(para) : '',
+        valor,
+        desc,
+        hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      });
+      estado.historico = estado.historico.slice(0, LIMITE_HISTORICO);
+    }
+
+    // Move dinheiro entre dois "donos" (jogador ou banco). Não valida: use validarTransacao antes.
+    function moverDinheiro({ de, para, valor, desc = '', tipo = 'transferencia' }) {
+      if (de !== BANCO) {
+        const origem = buscarJogador(de);
+        origem.balance = arredondar(origem.balance - valor);
+      }
+      if (para !== BANCO) {
+        const destino = buscarJogador(para);
+        destino.balance = arredondar(destino.balance + valor);
+        destaques.add(para);
+      }
+      registrar({ tipo, de, para, valor, desc });
+    }
+
+    // Devolve uma mensagem de erro, ou '' se estiver tudo certo
+    function validarTransacao(de, para, valor) {
+      if (!de || !para) return 'Escolha quem paga e quem recebe.';
+      if (de === para) return 'Escolha donos diferentes.';
+      if (!Number.isFinite(valor) || valor <= 0) return 'Informe um valor válido.';
+      if (de !== BANCO && valor > buscarJogador(de).balance) {
+        return `${nomeDe(de)} não tem saldo suficiente.`;
+      }
+      return '';
+    }
+
+    function mensagemTransacao(de, para, valor) {
+      const v = formatarDinheiro(valor);
+      if (para === BANCO) return `${nomeDe(de)} pagou ${v} ao Banco`;
+      if (de === BANCO) return `${nomeDe(para)} recebeu ${v} do Banco`;
+      return `${nomeDe(para)} recebeu ${v} de ${nomeDe(de)}`;
+    }
+
+    // Totais do jogador, calculados a partir do histórico
+    function estatisticas(id) {
+      const s = { recJog: 0, recBanco: 0, pagJog: 0, pagBanco: 0 };
+
+      estado.historico.forEach((h) => {
+        if (!TIPOS_CONTADOS.includes(h.tipo)) return;
+
+        if (h.para === id) {
+          if (h.de === BANCO) s.recBanco += h.valor;
+          else s.recJog += h.valor;
+        }
+        if (h.de === id) {
+          if (h.para === BANCO) s.pagBanco += h.valor;
+          else s.pagJog += h.valor;
+        }
+      });
+
+      return s;
+    }
+
+    // ---------- Renderização ----------
+    function renderizar() {
+      const total = estado.jogadores.reduce((soma, j) => soma + j.balance, 0);
+
+      $('totalDinheiro').textContent = formatarDinheiro(total);
+      $('qtdJogadores').textContent = estado.jogadores.length;
+      $('salarioLabel').textContent = formatarDinheiro(estado.salario);
+      $('inicialLabel').textContent = formatarDinheiro(estado.inicial);
+      $('btnDesfazer').disabled = pilhaDesfazer.length === 0;
+
+      renderizarJogadores();
+      renderizarExtrato();
+    }
+
+    function renderizarJogadores() {
+      if (!estado.jogadores.length) {
+        $('listaJogadores').innerHTML =
+          '<div class="extrato vazio">Adicione os jogadores para começar a partida. 🎩</div>';
+        return;
+      }
+
+      $('listaJogadores').innerHTML = estado.jogadores.map((j, i) => {
+        const s = estatisticas(j.id);
+        const recebido = s.recJog + s.recBanco;
+        const pago = s.pagJog + s.pagBanco;
+        const flash = destaques.has(j.id);
+
+        return `
+          <article class="carteira ${flash ? 'flash' : ''}" style="--cor:${CORES[i % CORES.length]}">
+            ${flash ? '<span class="moeda-voando">🪙</span>' : ''}
+
+            <div class="carteira-topo">
+              <div class="jogador clicavel" onclick="abrirExtratoJogador('${j.id}')">
+                ${htmlAvatar(j)}
+                <div style="min-width:0">
+                  <div class="jogador-nome">${escapar(j.name)}</div>
+                  <div class="jogador-info">Ver extrato</div>
+                </div>
+              </div>
+              <button class="btn-mais" onclick="abrirEdicao('${j.id}')" aria-label="Opções">•••</button>
+            </div>
+
+            <div class="carteira-saldo clicavel" onclick="abrirExtratoJogador('${j.id}')">${formatarDinheiro(j.balance)}</div>
+            <div class="mini-stats">
+              <span class="entrada">↓ ${formatarDinheiro(recebido)}</span>
+              <span class="saida">↑ ${formatarDinheiro(pago)}</span>
+            </div>
+
+            <div class="carteira-acoes">
+              <button class="acao" onclick="abrirTransacao({ para: '${j.id}' })">Receber</button>
+              <button class="acao" onclick="abrirTransacao({ de: '${j.id}' })">Pagar</button>
+              <button class="acao" onclick="pagarSalario('${j.id}')">💵 Salário</button>
+            </div>
+          </article>`;
+      }).join('');
+
+      destaques.clear();
+    }
+
+    // Classe de cor do valor no extrato geral
+    function classeValor(h) {
+      if (!h.valor) return '';
+      const entrada = h.de === BANCO || (h.de === null && h.para);
+      const saida = h.para === BANCO || (h.para === null && h.de);
+      if (entrada) return 'entrada';
+      if (saida) return 'saida';
+      return 'neutro';
+    }
+
+    function renderizarExtrato() {
+      if (!estado.historico.length) {
+        $('extrato').innerHTML = '<div class="vazio">As movimentações aparecerão aqui.</div>';
+        return;
+      }
+
+      $('extrato').innerHTML = estado.historico.slice(0, 40).map((h) => {
+        let titulo;
+        let sub = h.hora;
+
+        switch (h.tipo) {
+          case 'inicio':  titulo = `${h.paraNome} entrou na partida`; break;
+          case 'ajuste':  titulo = `Ajuste de saldo • ${h.paraNome || h.deNome}`; break;
+          case 'salario': titulo = `${h.paraNome} • Salário`; break;
+          case 'evento':  titulo = h.desc; break;
+          default:
+            titulo = `${h.deNome} → ${h.paraNome}`;
+            if (h.desc) sub = `${h.desc} • ${h.hora}`;
+        }
+
+        const classe = classeValor(h);
+        const sinal = classe === 'entrada' ? '+ ' : classe === 'saida' ? '− ' : '';
+        const valorHtml = h.valor
+          ? `<div class="lancamento-valor ${classe}">${sinal}${formatarDinheiro(h.valor)}</div>`
+          : '';
+
+        return `
+          <div class="lancamento">
+            <div>${escapar(titulo)}<small>${escapar(sub)}</small></div>
+            ${valorHtml}
+          </div>`;
+      }).join('');
+    }
+
+    // ---------- Modal ----------
+    function abrirModal(titulo, corpo, textoOk = 'Confirmar', focar = true) {
+      $('modalTitulo').textContent = titulo;
+      $('modalCorpo').innerHTML = corpo;
+      $('modalBotoes').innerHTML = `
+        <button class="btn-secundario" onclick="fecharModal()">Cancelar</button>
+        <button class="btn-primario" id="modalOk">${textoOk}</button>`;
+      $('overlay').classList.add('aberto');
+
+      if (focar) {
+        const primeiro = $('modalCorpo').querySelector('input:not([disabled]), select');
+        if (primeiro) setTimeout(() => primeiro.focus(), 50);
+      }
+    }
+
+    function fecharModal() {
+      $('overlay').classList.remove('aberto');
+    }
+
+    $('overlay').addEventListener('click', (e) => {
+      if (e.target === $('overlay')) fecharModal();
+    });
+
+    // ---------- Peças reutilizáveis dos modais ----------
+    // Pílulas de seleção: cada uma guarda { grupo, id }
+    function htmlPills(grupo, comBanco = true) {
+      const botoes = [];
+      if (comBanco) {
+        botoes.push(`<button class="pill banco" data-grupo="${grupo}" data-id="${BANCO}">🏦 Banco</button>`);
+      }
+      estado.jogadores.forEach((j) => {
+        botoes.push(`<button class="pill" data-grupo="${grupo}" data-id="${j.id}">${j.token || ''} ${escapar(j.name)}</button>`);
+      });
+      return `<div class="pills">${botoes.join('')}</div>`;
+    }
+
+    function htmlTokens() {
+      const botoes = TOKENS
+        .map((t) => `<button class="pill token" data-grupo="token" data-id="${t}">${t}</button>`)
+        .join('');
+      return `<div class="campo"><div class="rotulo-campo">Peão</div><div class="pills">${botoes}</div></div>`;
+    }
+
+    // `sel` guarda a escolha atual; `bloqueia(grupo, id)` desativa opções inválidas
+    function ativarPills(sel, bloqueia = () => false, aoMudar = () => {}) {
+      const botoes = document.querySelectorAll('#modalCorpo .pill');
+
+      const atualizar = () => botoes.forEach((btn) => {
+        const { grupo, id } = btn.dataset;
+        btn.classList.toggle('ativo', sel[grupo] === id);
+        btn.disabled = bloqueia(grupo, id);
+      });
+
+      botoes.forEach((btn) => {
+        btn.onclick = () => {
+          sel[btn.dataset.grupo] = btn.dataset.id;
+          atualizar();
+          aoMudar();
+        };
+      });
+
+      atualizar();
+    }
+
+    // Campo de valor com botões que somam (toque 100 duas vezes = 200)
+    function htmlValorRapido() {
+      const chips = VALORES_RAPIDOS
+        .map((v) => `<button class="chip" style="background:${COR_NOTA[v]}" data-add="${v}">+${v}</button>`)
+        .join('');
+
+      return `
+        <div class="campo">
+          <label>Valor (${estado.moeda})</label>
+          <input id="campoValor" class="valor-grande" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0">
+          <div class="chips">${chips}<button class="chip limpar" data-limpar>Limpar</button></div>
+        </div>`;
+    }
+
+    function ativarValorRapido(aoMudar = () => {}) {
+      const campo = $('campoValor');
+
+      document.querySelectorAll('#modalCorpo [data-add]').forEach((btn) => {
+        btn.onclick = () => {
+          campo.value = arredondar((Number(campo.value) || 0) + Number(btn.dataset.add));
+          aoMudar();
+        };
+      });
+
+      document.querySelector('#modalCorpo [data-limpar]').onclick = () => {
+        campo.value = '';
+        aoMudar();
+      };
+
+      campo.oninput = aoMudar;
+    }
+
+    function htmlDescricao(placeholder) {
+      const chips = MOTIVOS
+        .map((m) => `<button class="chip motivo" data-motivo="${m.nome}">${m.icone} ${m.nome}</button>`)
+        .join('');
+
+      return `
+        <div class="campo">
+          <label>Descrição (opcional)</label>
+          <input id="campoDesc" maxlength="50" placeholder="${placeholder}">
+          <div class="chips">${chips}</div>
+        </div>`;
+    }
+
+    function ativarMotivos() {
+      document.querySelectorAll('#modalCorpo [data-motivo]').forEach((btn) => {
+        btn.onclick = () => { $('campoDesc').value = btn.dataset.motivo; };
+      });
+    }
+
+    // ---------- Transação (pagar, receber, transferir) ----------
+    // Um dos lados pode vir fixo (ex.: botão "Pagar" do cartão já fixa quem paga)
+    function abrirTransacao({ de = null, para = null }) {
+      if (estado.jogadores.length < 1) return mostrarAviso('Adicione jogadores primeiro.');
+
+      const sel = { de, para };
+      const lado = (grupo, rotulo) => sel[grupo]
+        ? `<div class="fixo"><span>${rotulo}</span><strong>${escapar(nomeDe(sel[grupo]))}</strong></div>`
+        : `<div class="campo"><div class="rotulo-campo">${rotulo}</div>${htmlPills(grupo)}</div>`;
+
+      let titulo = 'Transferir dinheiro';
+      if (de && !para) titulo = `${nomeDe(de)} vai pagar`;
+      if (para && !de) titulo = `${nomeDe(para)} vai receber`;
+
+      abrirModal(titulo, `
+        ${lado('de', 'De')}
+        ${lado('para', 'Para')}
+        ${htmlValorRapido()}
+        ${htmlDescricao('Ex.: aluguel da Av. Paulista')}
+      `, 'Confirmar', false);
+
+      // não permite escolher o mesmo dono nos dois lados
+      const oposto = { de: 'para', para: 'de' };
+      ativarPills(sel, (grupo, id) => sel[oposto[grupo]] === id);
+      ativarValorRapido();
+      ativarMotivos();
+
+      $('modalOk').onclick = () => {
+        const valor = Number($('campoValor').value);
+        const erro = validarTransacao(sel.de, sel.para, valor);
+        if (erro) return mostrarAviso(erro);
+
+        const desc = $('campoDesc').value.trim();
+
+        aplicarMudanca(() => moverDinheiro({ de: sel.de, para: sel.para, valor, desc }));
+        fecharModal();
+        mostrarAviso(mensagemTransacao(sel.de, sel.para, valor));
+      };
+    }
+
+    function pagarSalario(id) {
+      if (!buscarJogador(id)) return;
+
+      aplicarMudanca(() => {
+        moverDinheiro({ de: BANCO, para: id, valor: estado.salario, desc: 'Salário', tipo: 'salario' });
+      });
+      mostrarAviso(mensagemTransacao(BANCO, id, estado.salario));
+    }
+
+    // ---------- Ação em grupo (pagar a todos / receber de todos) ----------
+    function abrirGrupo() {
+      if (estado.jogadores.length < 2) return mostrarAviso('Precisa de pelo menos 2 jogadores.');
+
+      const sel = { jogador: null, modo: 'pagar' };
+
+      abrirModal('Ação com todos', `
+        <div class="campo">
+          <div class="rotulo-campo">Jogador</div>
+          ${htmlPills('jogador', false)}
+        </div>
+        <div class="campo">
+          <div class="seg">
+            <button data-modo="pagar" class="ativo">Pagar a todos</button>
+            <button data-modo="receber">Receber de todos</button>
+          </div>
+        </div>
+        ${htmlValorRapido().replace(`Valor (${estado.moeda})`, `Valor por jogador (${estado.moeda})`)}
+        ${htmlDescricao('Ex.: aniversário, eleição de presidente')}
+        <div class="info-grupo" id="infoGrupo"></div>
+      `, 'Confirmar', false);
+
+      const outrosJogadores = () => estado.jogadores.filter((j) => j.id !== sel.jogador);
+
+      const atualizarInfo = () => {
+        const valor = Number($('campoValor').value) || 0;
+        const qtd = outrosJogadores().length;
+        const principal = buscarJogador(sel.jogador);
+
+        if (!principal) {
+          $('infoGrupo').textContent = 'Escolha o jogador.';
+          return;
+        }
+
+        const total = formatarDinheiro(valor * qtd);
+        $('infoGrupo').textContent = sel.modo === 'pagar'
+          ? `${principal.name} paga ${total} no total (${qtd} jogadores)`
+          : `${principal.name} recebe ${total} no total (${qtd} jogadores)`;
+      };
+
+      document.querySelectorAll('#modalCorpo [data-modo]').forEach((btn) => {
+        btn.onclick = () => {
+          sel.modo = btn.dataset.modo;
+          document.querySelectorAll('#modalCorpo [data-modo]').forEach((b) => {
+            b.classList.toggle('ativo', b === btn);
+          });
+          atualizarInfo();
+        };
+      });
+
+      ativarPills(sel, () => false, atualizarInfo);
+      ativarValorRapido(atualizarInfo);
+      ativarMotivos();
+      atualizarInfo();
+
+      $('modalOk').onclick = () => {
+        const principal = buscarJogador(sel.jogador);
+        const valor = Number($('campoValor').value);
+        const pagando = sel.modo === 'pagar';
+        const outros = outrosJogadores();
+
+        if (!principal) return mostrarAviso('Escolha o jogador.');
+        if (!Number.isFinite(valor) || valor <= 0) return mostrarAviso('Informe um valor válido.');
+
+        if (pagando && valor * outros.length > principal.balance) {
+          return mostrarAviso(`${principal.name} precisa de ${formatarDinheiro(valor * outros.length)}.`);
+        }
+
+        const semSaldo = outros.filter((j) => j.balance < valor);
+        if (!pagando && semSaldo.length) {
+          return mostrarAviso(`Sem saldo: ${semSaldo.map((j) => j.name).join(', ')}.`);
+        }
+
+        const desc = $('campoDesc').value.trim() || (pagando ? 'Pagou a todos' : 'Recebeu de todos');
+
+        // tudo numa mudança só: um "Desfazer" reverte o grupo inteiro
+        aplicarMudanca(() => {
+          outros.forEach((outro) => {
+            const de = pagando ? principal.id : outro.id;
+            const para = pagando ? outro.id : principal.id;
+            moverDinheiro({ de, para, valor, desc });
+          });
+        });
+
+        fecharModal();
+        mostrarAviso(pagando
+          ? `${principal.name} pagou ${formatarDinheiro(valor)} a cada jogador`
+          : `${principal.name} recebeu ${formatarDinheiro(valor)} de cada jogador`);
+      };
+    }
+
+    // ---------- Dados ----------
+    const sortearDado = () => Math.floor(Math.random() * 6) + 1;
+
+    function htmlDado(n) {
+      const padroes = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+      const celulas = Array.from({ length: 9 }, (_, i) =>
+        `<i class="${padroes[n].includes(i) ? 'pip' : ''}"></i>`
+      ).join('');
+      return `<div class="dado">${celulas}</div>`;
+    }
+
+    function abrirDados() {
+      abrirModal('Dados', `
+        <div class="dados" id="dadosFaces">${htmlDado(1)}${htmlDado(1)}</div>
+        <div class="dados-total" id="dadosTotal">Toque em Rolar</div>
+      `, '🎲 Rolar', false);
+
+      $('modalBotoes').innerHTML = `
+        <button class="btn-secundario" onclick="fecharModal()">Fechar</button>
+        <button class="btn-primario" id="modalOk">🎲 Rolar</button>`;
+
+      let rolando = false;
+
+      $('modalOk').onclick = () => {
+        if (rolando) return;
+        rolando = true;
+
+        $('dadosFaces').classList.add('rolando');
+        $('dadosTotal').textContent = 'Rolando...';
+
+        let rodadas = 0;
+        const timer = setInterval(() => {
+          // o modal pode ter sido trocado no meio da rolagem
+          if (!$('dadosFaces')) return clearInterval(timer);
+
+          rodadas++;
+          const a = sortearDado();
+          const b = sortearDado();
+          $('dadosFaces').innerHTML = htmlDado(a) + htmlDado(b);
+
+          if (rodadas >= 10) {
+            clearInterval(timer);
+            rolando = false;
+            $('dadosFaces').classList.remove('rolando');
+            $('dadosTotal').innerHTML = `Total: <strong>${a + b}</strong>${a === b ? ' • 🎉 Dupla!' : ''}`;
+          }
+        }, 70);
+      };
+    }
+
+    // ---------- Extrato do jogador ----------
+    function abrirExtratoJogador(id) {
+      const jogador = buscarJogador(id);
+      if (!jogador) return;
+
+      const indice = estado.jogadores.indexOf(jogador);
+      const s = estatisticas(id);
+      const movimentos = estado.historico.filter((h) => h.de === id || h.para === id);
+
+      const linhas = movimentos.length
+        ? movimentos.map((h) => {
+            const recebeu = h.para === id;
+            let titulo;
+
+            switch (h.tipo) {
+              case 'inicio':  titulo = 'Entrou na partida'; break;
+              case 'ajuste':  titulo = 'Ajuste de saldo'; break;
+              case 'salario': titulo = 'Salário'; break;
+              default:        titulo = recebeu ? `De ${h.deNome}` : `Para ${h.paraNome}`;
+            }
+
+            const sub = [h.tipo === 'transferencia' ? h.desc : '', h.hora].filter(Boolean).join(' • ');
+            const valorHtml = h.valor
+              ? `<div class="lancamento-valor ${recebeu ? 'entrada' : 'saida'}">${recebeu ? '+' : '−'} ${formatarDinheiro(h.valor)}</div>`
+              : '';
+
+            return `
+              <div class="lancamento">
+                <div>${escapar(titulo)}<small>${escapar(sub)}</small></div>
+                ${valorHtml}
+              </div>`;
+          }).join('')
+        : '<div class="vazio">Nenhuma movimentação ainda.</div>';
+
+      abrirModal(jogador.name, `
+        <div class="detalhe-topo" style="--cor:${CORES[indice % CORES.length]}">
+          ${htmlAvatar(jogador)}
+          <div>
+            <div class="jogador-info">Saldo atual</div>
+            <div class="detalhe-saldo">${formatarDinheiro(jogador.balance)}</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box verde"><span>Recebeu de jogadores</span><strong>${formatarDinheiro(s.recJog)}</strong></div>
+          <div class="stat-box verde"><span>Recebeu do banco</span><strong>${formatarDinheiro(s.recBanco)}</strong></div>
+          <div class="stat-box vermelho"><span>Pagou a jogadores</span><strong>${formatarDinheiro(s.pagJog)}</strong></div>
+          <div class="stat-box vermelho"><span>Pagou ao banco</span><strong>${formatarDinheiro(s.pagBanco)}</strong></div>
+        </div>
+
+        <div class="detalhe-lista">${linhas}</div>
+      `, 'Fechar', false);
+
+      $('modalBotoes').innerHTML = `
+        <button class="btn-secundario" onclick="abrirEdicao('${id}')">Opções</button>
+        <button class="btn-primario" onclick="fecharModal()">Fechar</button>`;
+    }
+
+    // ---------- Jogadores ----------
+    function abrirNovoJogador() {
+      if (estado.jogadores.length >= estado.maxJogadores) {
+        return mostrarAviso('Limite de jogadores atingido.');
+      }
+
+      const sel = { token: proximoToken() };
+
+      abrirModal('Novo jogador', `
+        <div class="campo">
+          <label>Nome do jogador</label>
+          <input id="campoNome" maxlength="24" placeholder="Ex.: Camis">
+        </div>
+        ${htmlTokens()}
+        <div class="campo">
+          <label>Saldo inicial</label>
+          <input id="campoSaldo" type="number" min="0" value="${estado.inicial}">
+        </div>
+      `, 'Adicionar');
+
+      // peões já escolhidos por outros jogadores ficam indisponíveis
+      ativarPills(sel, (grupo, id) => estado.jogadores.some((j) => j.token === id));
+
+      $('modalOk').onclick = () => {
+        const nome = $('campoNome').value.trim();
+        const saldo = Number($('campoSaldo').value);
+
+        if (!nome || !Number.isFinite(saldo) || saldo < 0) {
+          return mostrarAviso('Confira o nome e o saldo.');
+        }
+
+        aplicarMudanca(() => {
+          const jogador = { id: gerarId(), name: nome, token: sel.token, balance: saldo };
+          estado.jogadores.push(jogador);
+          registrar({ tipo: 'inicio', de: BANCO, para: jogador.id, valor: saldo });
+        });
+        fecharModal();
+      };
+    }
+
+    function abrirEdicao(id) {
+      const jogador = buscarJogador(id);
+      if (!jogador) return;
+
+      const sel = { token: jogador.token };
+
+      abrirModal('Opções do jogador', `
+        <div class="campo">
+          <label>Nome</label>
+          <input id="campoNome" maxlength="24" value="${escapar(jogador.name)}">
+        </div>
+        ${htmlTokens()}
+        <div class="campo">
+          <label>Ajustar saldo para (${estado.moeda})</label>
+          <input id="campoSaldo" type="number" min="0" step="0.01" value="${jogador.balance}">
+        </div>
+        <div class="dica">O ajuste direto serve para corrigir erros ou aplicar regras especiais.</div>
+      `, 'Salvar');
+
+      ativarPills(sel, (grupo, tokenId) =>
+        estado.jogadores.some((j) => j.id !== id && j.token === tokenId));
+
+      $('modalBotoes').insertAdjacentHTML(
+        'beforeend',
+        `<button class="btn-perigo" onclick="removerJogador('${id}')">Excluir</button>`
+      );
+
+      $('modalOk').onclick = () => {
+        const nome = $('campoNome').value.trim();
+        const saldo = Number($('campoSaldo').value);
+
+        if (!nome || !Number.isFinite(saldo) || saldo < 0) {
+          return mostrarAviso('Confira os dados.');
+        }
+
+        aplicarMudanca(() => {
+          const nomeAntigo = jogador.name;
+          const diferenca = arredondar(saldo - jogador.balance);
+
+          if (nome !== nomeAntigo) {
+            registrar({ tipo: 'evento', desc: `${nomeAntigo} agora é ${nome}` });
+            jogador.name = nome;
+          }
+
+          jogador.token = sel.token;
+
+          if (diferenca !== 0) {
+            jogador.balance = saldo;
+            registrar({
+              tipo: 'ajuste',
+              de: diferenca < 0 ? id : null,
+              para: diferenca > 0 ? id : null,
+              valor: Math.abs(diferenca)
+            });
+          }
+        });
+        fecharModal();
+      };
+    }
+
+    function removerJogador(id) {
+      const jogador = buscarJogador(id);
+      if (!jogador) return;
+      if (!confirm(`Excluir ${jogador.name} da partida?`)) return;
+
+      aplicarMudanca(() => {
+        registrar({ tipo: 'evento', desc: `${jogador.name} saiu da partida` });
+        estado.jogadores = estado.jogadores.filter((j) => j.id !== id);
+      });
+      fecharModal();
+    }
+
+    // ---------- Regras ----------
+    function abrirRegras() {
+      abrirModal('Regras da partida', `
+        <div class="campo">
+          <label>Dinheiro inicial para novos jogadores (${estado.moeda})</label>
+          <input id="campoInicial" type="number" min="0" value="${estado.inicial}">
+        </div>
+        <div class="campo">
+          <label>Salário ao passar pelo início (${estado.moeda})</label>
+          <input id="campoSalario" type="number" min="0" value="${estado.salario}">
+        </div>
+        <div class="campo">
+          <label>Moeda</label>
+          <select id="campoMoeda">
+            <option ${estado.moeda === 'R$' ? 'selected' : ''}>R$</option>
+            <option ${estado.moeda === '$' ? 'selected' : ''}>$</option>
+            <option ${estado.moeda === '€' ? 'selected' : ''}>€</option>
+          </select>
+        </div>
+        <div class="dica">Vale para novos jogadores e próximos salários. Os saldos atuais não mudam.</div>
+      `, 'Salvar');
+
+      $('modalOk').onclick = () => {
+        const inicial = Number($('campoInicial').value);
+        const salario = Number($('campoSalario').value);
+
+        if (!Number.isFinite(inicial) || !Number.isFinite(salario) || inicial < 0 || salario < 0) {
+          return mostrarAviso('Valores inválidos.');
+        }
+
+        aplicarMudanca(() => {
+          estado.inicial = inicial;
+          estado.salario = salario;
+          estado.moeda = $('campoMoeda').value;
+        });
+        fecharModal();
+        mostrarAviso('Regras atualizadas!');
+      };
+    }
+
+    // ---------- Desfazer e backup ----------
+    function desfazer() {
+      if (!pilhaDesfazer.length) return;
+      estado = JSON.parse(pilhaDesfazer.pop());
+      salvar();
+      renderizar();
+      mostrarAviso('Última alteração desfeita.');
+    }
+
+    function exportarBackup() {
+      const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'backup-monopoly-bank.json';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    // ---------- Início ----------
+    instalarLuvas();
+    carregar();
+  </script>
+</body>
+</html>
